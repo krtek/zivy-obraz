@@ -1,3 +1,4 @@
+import { deflateSync } from 'node:zlib';
 import { parseArgs } from 'node:util';
 import { writeFileSync } from 'node:fs';
 import { createCanvas } from 'canvas';
@@ -283,8 +284,79 @@ async function render() {
     Promise.resolve([])
   ]);
 
+  const data = { targetDay, today, lessons, homeworks, marks, subjectAverages, departuresSchool, departuresCity };
+
   const canvas = createCanvas(W, H);
+  paint(canvas.getContext('2d'), data);
+  writeFileSync(outputPath, canvas.toBuffer('image/png'));
+  console.log(`Dashboard saved to ${outputPath} (${W}x${H})`);
+
+  const kindlePath = outputPath.replace(/\.png$/, '-kindle.png');
+  writeFileSync(kindlePath, renderKindle(data));
+  console.log(`Dashboard saved to ${kindlePath} (${KINDLE_W}x${KINDLE_H})`);
+}
+
+// Kindle Voyage: native resolution, 8-bit grayscale without alpha (what `eips` can draw)
+const KINDLE_W = 1072;
+const KINDLE_H = 1448;
+
+function renderKindle(data) {
+  const canvas = createCanvas(KINDLE_W, KINDLE_H);
   const ctx = canvas.getContext('2d');
+  ctx.fillStyle = WHITE;
+  ctx.fillRect(0, 0, KINDLE_W, KINDLE_H);
+  const scale = Math.min(KINDLE_W / W, KINDLE_H / H);
+  ctx.translate((KINDLE_W - W * scale) / 2, 0);
+  ctx.scale(scale, scale);
+  paint(ctx, data);
+
+  return grayscalePng(ctx.getImageData(0, 0, KINDLE_W, KINDLE_H));
+}
+
+// node-canvas can't reliably write grayscale PNGs, so encode one by hand
+function grayscalePng({ data, width, height }) {
+  // each row starts with a filter byte (0 = none)
+  const raw = Buffer.alloc((width + 1) * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      raw[y * (width + 1) + 1 + x] = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+    }
+  }
+
+  const chunk = (type, body) => {
+    const typed = Buffer.concat([Buffer.from(type), body]);
+    const out = Buffer.alloc(typed.length + 8);
+    out.writeUInt32BE(body.length, 0);
+    typed.copy(out, 4);
+    out.writeUInt32BE(crc32(typed), typed.length + 4);
+    return out;
+  };
+
+  const header = Buffer.alloc(13); // remaining bytes stay 0: grayscale, no interlace
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 8; // bit depth
+
+  return Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', header),
+    chunk('IDAT', deflateSync(raw)),
+    chunk('IEND', Buffer.alloc(0))
+  ]);
+}
+
+function crc32(buf) {
+  let crc = ~0;
+  for (const byte of buf) {
+    crc ^= byte;
+    for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (0xedb88320 & -(crc & 1));
+  }
+  return ~crc >>> 0;
+}
+
+function paint(ctx, data) {
+  const { targetDay, today, lessons, homeworks, marks, subjectAverages, departuresSchool, departuresCity } = data;
 
   // White background
   ctx.fillStyle = WHITE;
@@ -655,11 +727,6 @@ async function render() {
     timeZone: timezone
   }).format(now);
   ctx.fillText(`Aktualizováno ${ts}`, PAD, footerY + 4);
-
-  // ── save ───────────────────────────────────────────────────────────────────
-  const buf = canvas.toBuffer('image/png');
-  writeFileSync(outputPath, buf);
-  console.log(`Dashboard saved to ${outputPath} (${W}x${H})`);
 }
 
 // Rounded rectangle helper
