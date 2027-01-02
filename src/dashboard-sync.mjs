@@ -312,6 +312,17 @@ function renderKindle(data) {
   ctx.scale(scale, scale);
   paint(ctx, data);
 
+  // close button: kindle/dashboard.sh listens for taps in this corner
+  ctx.resetTransform();
+  ctx.strokeStyle = BLACK;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(KINDLE_W - 70, KINDLE_H - 70);
+  ctx.lineTo(KINDLE_W - 25, KINDLE_H - 25);
+  ctx.moveTo(KINDLE_W - 25, KINDLE_H - 70);
+  ctx.lineTo(KINDLE_W - 70, KINDLE_H - 25);
+  ctx.stroke();
+
   return grayscalePng(ctx.getImageData(0, 0, KINDLE_W, KINDLE_H));
 }
 
