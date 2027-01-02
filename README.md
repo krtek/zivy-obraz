@@ -19,6 +19,11 @@ Nastavte následující tajné klíče v GitHub repozitáři (Settings > Secrets
 - `BAKALARI_BASE_URL` - URL instance Bakalářů
 - `BAKALARI_USERNAME` - Uživatelské jméno pro API Bakalářů
 - `BAKALARI_PASSWORD` - Heslo pro API Bakalářů
+- `TOB_BAKALARI_BASE_URL`, `TOB_BAKALARI_USERNAME`, `TOB_BAKALARI_PASSWORD` - Bakaláři druhého dítěte (obrázek pro Kindle)
+
+### Kindle
+
+`kindle/dashboard.sh` běží na Kindlu s jailbreakem: každou hodinu stáhne `dashboard/dashboard-kindle.png`, zobrazí ho a mezitím Kindle uspí. Zkopírujte ho do `/mnt/us/documents/` a spusťte z knihovny jako „Dashboard“. Zastavíte ho podržením tlačítka napájení a restartem. Log je v `/mnt/us/documents/dashboard.log`.
 
 ### Lokální spuštění
 

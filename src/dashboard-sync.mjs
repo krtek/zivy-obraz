@@ -16,7 +16,8 @@ const { values, positionals } = parseArgs({
     'golemio-token': { type: 'string' },
     'stop-id-1': { type: 'string' },
     'stop-id-2': { type: 'string' },
-    output: { type: 'string' }
+    output: { type: 'string' },
+    averages: { type: 'string' }
   },
   allowPositionals: true
 });
@@ -35,7 +36,7 @@ const outputPath = values['output'] ?? 'dashboard.png';
 
 if (!bakalariBaseUrl || !bakalariUsername || !bakalariPassword) {
   throw new Error(
-    'Usage: node src/dashboard-sync.mjs --bakalari-base-url=URL --bakalari-username=USER --bakalari-password=PASS [--golemio-token=TOKEN --stop-id-1=STOPID1 --stop-id-2=STOPID2] [--output=dashboard.png]'
+    'Usage: node src/dashboard-sync.mjs --bakalari-base-url=URL --bakalari-username=USER --bakalari-password=PASS [--golemio-token=TOKEN --stop-id-1=STOPID1 --stop-id-2=STOPID2] [--output=dashboard.png] [--averages=ABBREV:Label,...]'
   );
 }
 
@@ -124,12 +125,13 @@ async function fetchLatestMarks() {
 }
 
 // ── fetch subject averages ───────────────────────────────────────────────────
-const AVERAGE_SUBJECTS = [
-  { abbrev: 'Cj', label: 'Čeština' },
-  { abbrev: 'M', label: 'Matematika' },
-  { abbrev: 'F', label: 'Fyzika' },
-  { abbrev: 'Aj', label: 'Angličtina' }
-];
+// at most 4 fit in a row; abbreviations differ between schools
+const AVERAGE_SUBJECTS = (values['averages'] ?? 'Cj:Čeština,M:Matematika,F:Fyzika,Aj:Angličtina')
+  .split(',')
+  .map(pair => {
+    const [abbrev, label = abbrev] = pair.split(':').map(part => part.trim());
+    return { abbrev, label };
+  });
 
 async function fetchSubjectAverages() {
   const { baseUrl, token } = await bakalariLogin();

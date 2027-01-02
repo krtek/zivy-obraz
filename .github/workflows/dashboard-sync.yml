@@ -33,6 +33,21 @@ jobs:
             --stop-id-2="${{ secrets.STOP_2 }}" \
             --output="dashboard/dashboard.png"
 
+      # second kid: overwrites the Kindle image, dashboard.png stays as generated above
+      - name: Generate Kindle dashboard
+        env:
+          BASE_URL: ${{ secrets.TOB_BAKALARI_BASE_URL }}
+          USERNAME: ${{ secrets.TOB_BAKALARI_USERNAME }}
+          PASSWORD: ${{ secrets.TOB_BAKALARI_PASSWORD }}
+        run: |
+          node src/dashboard-sync.mjs \
+            --bakalari-base-url="$BASE_URL" \
+            --bakalari-username="$USERNAME" \
+            --bakalari-password="$PASSWORD" \
+            --averages="KČJ:Čeština,MAT:Matematika,AH1:Angličtina,ŘLP:ŘLP" \
+            --output="$RUNNER_TEMP/tob.png"
+          cp "$RUNNER_TEMP/tob-kindle.png" dashboard/dashboard-kindle.png
+
       - name: Commit dashboard image
         run: |
           git config user.name "github-actions[bot]"
